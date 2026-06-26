@@ -6,7 +6,7 @@ describe('POST /auth/register', () => {
   beforeEach(resetUsers)
 
   it('creates a USER and returns a token (201)', async () => {
-    const res = await api('POST', '/auth/register', {
+    const res = await api('POST', '/v1/auth/register', {
       body: userResource({
         name: 'John Doe',
         email: 'john@example.com',
@@ -25,7 +25,7 @@ describe('POST /auth/register', () => {
   it('rejects a duplicate email (409)', async () => {
     await seedUser({ email: 'taken@example.com' })
 
-    const res = await api('POST', '/auth/register', {
+    const res = await api('POST', '/v1/auth/register', {
       body: userResource({
         name: 'Someone',
         email: 'taken@example.com',
@@ -38,7 +38,7 @@ describe('POST /auth/register', () => {
   })
 
   it('rejects invalid input (422)', async () => {
-    const res = await api('POST', '/auth/register', {
+    const res = await api('POST', '/v1/auth/register', {
       body: userResource({
         name: '',
         email: 'not-an-email',
@@ -57,7 +57,7 @@ describe('POST /auth/login', () => {
   it('returns a token for valid credentials (200)', async () => {
     const { password } = await seedUser({ email: 'login@example.com' })
 
-    const res = await api('POST', '/auth/login', {
+    const res = await api('POST', '/v1/auth/login', {
       body: { email: 'login@example.com', password },
     })
 
@@ -68,7 +68,7 @@ describe('POST /auth/login', () => {
   it('rejects a wrong password (401)', async () => {
     await seedUser({ email: 'login@example.com' })
 
-    const res = await api('POST', '/auth/login', {
+    const res = await api('POST', '/v1/auth/login', {
       body: { email: 'login@example.com', password: 'wrongpassword' },
     })
 
@@ -76,7 +76,7 @@ describe('POST /auth/login', () => {
   })
 
   it('rejects an unknown email (401)', async () => {
-    const res = await api('POST', '/auth/login', {
+    const res = await api('POST', '/v1/auth/login', {
       body: { email: 'nobody@example.com', password: 'password123' },
     })
 

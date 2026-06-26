@@ -43,18 +43,26 @@ export async function seedUser(options: {
 
 export interface ApiResponse {
   status: number
+  headers: Headers
   // biome-ignore lint/suspicious/noExplicitAny: test bodies are dynamic JSON.
   body: any
+}
+
+export interface ApiOptions {
+  token?: string
+  body?: unknown
+  headers?: Record<string, string>
 }
 
 /** Drive the app in-process via `app.handle`, no network involved. */
 export async function api(
   method: string,
   path: string,
-  options: { token?: string; body?: unknown } = {},
+  options: ApiOptions = {},
 ): Promise<ApiResponse> {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
+    ...options.headers,
   }
   if (options.token) {
     headers.authorization = `Bearer ${options.token}`
@@ -69,7 +77,11 @@ export async function api(
   )
 
   const text = await response.text()
-  return { status: response.status, body: text ? JSON.parse(text) : null }
+  return {
+    status: response.status,
+    headers: response.headers,
+    body: text ? JSON.parse(text) : null,
+  }
 }
 
 /** JSON:API resource body for registering/updating a user. */

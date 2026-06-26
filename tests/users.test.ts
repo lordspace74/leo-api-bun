@@ -9,12 +9,12 @@ describe('Users — authentication', () => {
 
   it('rejects unauthenticated requests (401)', async () => {
     const { user } = await seedUser({ email: 'user@example.com' })
-    const res = await api('GET', `/users/${user.id}`)
+    const res = await api('GET', `/v1/users/${user.id}`)
     expect(res.status).toBe(401)
   })
 
   it('rejects an invalid token (401)', async () => {
-    const res = await api('GET', `/users/${MISSING_ID}`, {
+    const res = await api('GET', `/v1/users/${MISSING_ID}`, {
       token: 'not-a-real-token',
     })
     expect(res.status).toBe(401)
@@ -26,7 +26,7 @@ describe('Users — USER role', () => {
 
   it('can view their own details (200)', async () => {
     const { user, token } = await seedUser({ email: 'self@example.com' })
-    const res = await api('GET', `/users/${user.id}`, { token })
+    const res = await api('GET', `/v1/users/${user.id}`, { token })
 
     expect(res.status).toBe(200)
     expect(res.body.data.id).toBe(user.id)
@@ -36,19 +36,19 @@ describe('Users — USER role', () => {
     const { token } = await seedUser({ email: 'a@example.com' })
     const other = await seedUser({ email: 'b@example.com' })
 
-    const res = await api('GET', `/users/${other.user.id}`, { token })
+    const res = await api('GET', `/v1/users/${other.user.id}`, { token })
     expect(res.status).toBe(403)
   })
 
   it('gets 403 (not 404) when probing a non-existent user', async () => {
     const { token } = await seedUser({ email: 'a@example.com' })
-    const res = await api('GET', `/users/${MISSING_ID}`, { token })
+    const res = await api('GET', `/v1/users/${MISSING_ID}`, { token })
     expect(res.status).toBe(403)
   })
 
   it('can update their own details (200)', async () => {
     const { user, token } = await seedUser({ email: 'self@example.com' })
-    const res = await api('PATCH', `/users/${user.id}`, {
+    const res = await api('PATCH', `/v1/users/${user.id}`, {
       token,
       body: userResource({ name: 'Renamed' }),
     })
@@ -59,7 +59,7 @@ describe('Users — USER role', () => {
 
   it('cannot change their own role (403)', async () => {
     const { user, token } = await seedUser({ email: 'self@example.com' })
-    const res = await api('PATCH', `/users/${user.id}`, {
+    const res = await api('PATCH', `/v1/users/${user.id}`, {
       token,
       body: userResource({ role: 'ADMIN' }),
     })
@@ -71,7 +71,7 @@ describe('Users — USER role', () => {
     const { token } = await seedUser({ email: 'a@example.com' })
     const other = await seedUser({ email: 'b@example.com' })
 
-    const res = await api('PATCH', `/users/${other.user.id}`, {
+    const res = await api('PATCH', `/v1/users/${other.user.id}`, {
       token,
       body: userResource({ name: 'Hacked' }),
     })
@@ -81,7 +81,7 @@ describe('Users — USER role', () => {
 
   it('cannot list users (403)', async () => {
     const { token } = await seedUser({ email: 'a@example.com' })
-    const res = await api('GET', '/users', { token })
+    const res = await api('GET', '/v1/users', { token })
     expect(res.status).toBe(403)
   })
 
@@ -89,7 +89,7 @@ describe('Users — USER role', () => {
     const { token } = await seedUser({ email: 'a@example.com' })
     const other = await seedUser({ email: 'b@example.com' })
 
-    const res = await api('DELETE', `/users/${other.user.id}`, { token })
+    const res = await api('DELETE', `/v1/users/${other.user.id}`, { token })
     expect(res.status).toBe(403)
   })
 })
@@ -104,7 +104,7 @@ describe('Users — ADMIN role', () => {
     })
     await seedUser({ email: 'u1@example.com' })
 
-    const res = await api('GET', '/users', { token })
+    const res = await api('GET', '/v1/users', { token })
     expect(res.status).toBe(200)
     expect(Array.isArray(res.body.data)).toBe(true)
     expect(res.body.data.length).toBe(2)
@@ -117,7 +117,7 @@ describe('Users — ADMIN role', () => {
     })
     const target = await seedUser({ email: 'u1@example.com' })
 
-    const res = await api('GET', `/users/${target.user.id}`, { token })
+    const res = await api('GET', `/v1/users/${target.user.id}`, { token })
     expect(res.status).toBe(200)
     expect(res.body.data.id).toBe(target.user.id)
   })
@@ -127,7 +127,7 @@ describe('Users — ADMIN role', () => {
       email: 'admin@example.com',
       role: 'ADMIN',
     })
-    const res = await api('GET', `/users/${MISSING_ID}`, { token })
+    const res = await api('GET', `/v1/users/${MISSING_ID}`, { token })
     expect(res.status).toBe(404)
   })
 
@@ -138,7 +138,7 @@ describe('Users — ADMIN role', () => {
     })
     const target = await seedUser({ email: 'u1@example.com' })
 
-    const res = await api('PATCH', `/users/${target.user.id}`, {
+    const res = await api('PATCH', `/v1/users/${target.user.id}`, {
       token,
       body: userResource({ name: 'Promoted', role: 'ADMIN' }),
     })
@@ -153,7 +153,7 @@ describe('Users — ADMIN role', () => {
       email: 'admin@example.com',
       role: 'ADMIN',
     })
-    const res = await api('PATCH', `/users/${MISSING_ID}`, {
+    const res = await api('PATCH', `/v1/users/${MISSING_ID}`, {
       token,
       body: userResource({ name: 'Ghost' }),
     })
@@ -168,10 +168,10 @@ describe('Users — ADMIN role', () => {
     })
     const target = await seedUser({ email: 'u1@example.com' })
 
-    const res = await api('DELETE', `/users/${target.user.id}`, { token })
+    const res = await api('DELETE', `/v1/users/${target.user.id}`, { token })
     expect(res.status).toBe(204)
 
-    const check = await api('GET', `/users/${target.user.id}`, { token })
+    const check = await api('GET', `/v1/users/${target.user.id}`, { token })
     expect(check.status).toBe(404)
   })
 
@@ -180,7 +180,7 @@ describe('Users — ADMIN role', () => {
       email: 'admin@example.com',
       role: 'ADMIN',
     })
-    const res = await api('DELETE', `/users/${MISSING_ID}`, { token })
+    const res = await api('DELETE', `/v1/users/${MISSING_ID}`, { token })
     expect(res.status).toBe(404)
   })
 
@@ -189,7 +189,7 @@ describe('Users — ADMIN role', () => {
       email: 'admin@example.com',
       role: 'ADMIN',
     })
-    const res = await api('DELETE', `/users/${user.id}`, { token })
+    const res = await api('DELETE', `/v1/users/${user.id}`, { token })
     expect(res.status).toBe(403)
   })
 })
