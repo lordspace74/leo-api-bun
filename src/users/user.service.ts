@@ -4,12 +4,32 @@ import { ConflictError, ForbiddenError, NotFoundError } from '../shared/errors'
 import type { UserRepository } from './user.repository'
 import type { UpdateUserData, User } from './user.types'
 
+/** Attributes a caller may submit when creating a user (admin only). */
+export interface CreateUserInput {
+  name: string
+  email: string
+  password: string
+  role?: 'USER' | 'ADMIN'
+}
+
 /** Attributes a caller may submit when updating a user. */
 export interface UpdateUserInput {
   name?: string
   email?: string
   password?: string
   role?: 'USER' | 'ADMIN'
+}
+
+/** Requested page (1-based) and size, already clamped by the caller. */
+export interface Pagination {
+  number: number
+  size: number
+}
+
+export interface PaginatedUsers {
+  users: User[]
+  total: number
+  page: Pagination
 }
 
 /**
@@ -29,9 +49,29 @@ export class UserService {
     private readonly passwords: PasswordHasher,
   ) {}
 
-  async list(actor: Actor): Promise<User[]> {
+  async list(actor: Actor, page: Pagination): Promise<PaginatedUsers> {
     this.assertAdmin(actor)
-    return this.users.findAll()
+    const [users, total] = await Promise.all([
+      this.users.findMany({
+        limit: page.size,
+        offset: (page.number - 1) * page.size,
+      }),
+      this.users.count(),
+    ])
+    return { users, total, page }
+  }
+
+  async create(actor: Actor, input: CreateUserInput): Promise<User> {
+    this.assertAdmin(actor)
+    await this.assertEmailAvailable(input.email)
+
+    const password = await this.passwords.hash(input.password)
+    return this.users.create({
+      name: input.name,
+      email: input.email,
+      password,
+      role: input.role ?? 'USER',
+    })
   }
 
   async getById(actor: Actor, id: string): Promise<User> {
@@ -107,7 +147,7 @@ export class UserService {
 
   private async assertEmailAvailable(
     email: string,
-    selfId: string,
+    selfId?: string,
   ): Promise<void> {
     const existing = await this.users.findByEmail(email)
     if (existing && existing.id !== selfId) {

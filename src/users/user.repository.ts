@@ -1,8 +1,13 @@
-import { eq } from 'drizzle-orm'
+import { asc, count, eq } from 'drizzle-orm'
 
 import type { Database } from '../db'
 import { users } from '../db/schema'
 import type { CreateUserData, UpdateUserData, User } from './user.types'
+
+export interface PageParams {
+  limit: number
+  offset: number
+}
 
 /**
  * Persistence boundary for users. Services depend on this interface, not on
@@ -10,7 +15,8 @@ import type { CreateUserData, UpdateUserData, User } from './user.types'
  * rippling through the business logic.
  */
 export interface UserRepository {
-  findAll(): Promise<User[]>
+  findMany(page: PageParams): Promise<User[]>
+  count(): Promise<number>
   findById(id: string): Promise<User | null>
   findByEmail(email: string): Promise<User | null>
   create(data: CreateUserData): Promise<User>
@@ -21,8 +27,18 @@ export interface UserRepository {
 export class DrizzleUserRepository implements UserRepository {
   constructor(private readonly db: Database) {}
 
-  async findAll(): Promise<User[]> {
-    return this.db.select().from(users)
+  async findMany({ limit, offset }: PageParams): Promise<User[]> {
+    return this.db
+      .select()
+      .from(users)
+      .orderBy(asc(users.createdAt))
+      .limit(limit)
+      .offset(offset)
+  }
+
+  async count(): Promise<number> {
+    const [row] = await this.db.select({ value: count() }).from(users)
+    return row?.value ?? 0
   }
 
   async findById(id: string): Promise<User | null> {

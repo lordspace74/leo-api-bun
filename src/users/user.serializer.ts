@@ -1,4 +1,4 @@
-import type { ResourceObject } from '../shared/jsonapi'
+import { API_PREFIX, type ResourceObject } from '../shared/jsonapi'
 import type { User } from './user.types'
 
 export interface UserAttributes {
@@ -24,5 +24,6 @@ export function serializeUser(user: User): ResourceObject<UserAttributes> {
       createdAt: user.createdAt.toISOString(),
       updatedAt: user.updatedAt.toISOString(),
     },
+    links: { self: `${API_PREFIX}/users/${user.id}` },
   }
 }

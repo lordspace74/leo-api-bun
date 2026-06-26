@@ -38,3 +38,31 @@ export class ConflictError extends AppError {
   readonly status = 409
   readonly code = 'CONFLICT'
 }
+
+/** The HTTP method is not supported for this resource. */
+export class MethodNotAllowedError extends AppError {
+  readonly status = 405
+  readonly code = 'METHOD_NOT_ALLOWED'
+
+  constructor(readonly allow: readonly string[]) {
+    super(`Allowed methods: ${allow.join(', ')}`)
+  }
+}
+
+/** The request body uses an unsupported media type. */
+export class UnsupportedMediaTypeError extends AppError {
+  readonly status = 415
+  readonly code = 'UNSUPPORTED_MEDIA_TYPE'
+}
+
+/** The server cannot produce a representation acceptable to the client. */
+export class NotAcceptableError extends AppError {
+  readonly status = 406
+  readonly code = 'NOT_ACCEPTABLE'
+}
+
+/** A conditional request (If-Match) failed the precondition. */
+export class PreconditionFailedError extends AppError {
+  readonly status = 412
+  readonly code = 'PRECONDITION_FAILED'
+}
