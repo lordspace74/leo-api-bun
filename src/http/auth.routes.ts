@@ -1,8 +1,9 @@
 import { Elysia } from 'elysia'
 
 import type { AuthService } from '../auth/auth.service'
-import { resourceDocument } from '../shared/jsonapi'
+import { API_PREFIX, resourceDocument } from '../shared/jsonapi'
 import { serializeUser } from '../users/user.serializer'
+import { jsonApiParser } from './json-api-parser'
 import { loginBody, registerBody } from './schemas'
 
 /**
@@ -11,14 +12,16 @@ import { loginBody, registerBody } from './schemas'
  * authentication artefact, not a stored attribute of the user resource).
  */
 export function authRoutes(auth: AuthService) {
-  return new Elysia({ prefix: '/auth' })
+  return new Elysia({ prefix: `${API_PREFIX}/auth` })
+    .use(jsonApiParser)
     .post(
       '/register',
       async ({ body, set }) => {
         const { user, accessToken } = await auth.register(body.data.attributes)
         set.status = 201
+        set.headers.location = `${API_PREFIX}/users/${user.id}`
         return resourceDocument(serializeUser(user), {
-          access_token: accessToken,
+          meta: { access_token: accessToken },
         })
       },
       { body: registerBody },
@@ -31,7 +34,7 @@ export function authRoutes(auth: AuthService) {
           body.password,
         )
         return resourceDocument(serializeUser(user), {
-          access_token: accessToken,
+          meta: { access_token: accessToken },
         })
       },
       { body: loginBody },

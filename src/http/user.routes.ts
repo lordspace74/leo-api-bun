@@ -1,43 +1,110 @@
 import { Elysia } from 'elysia'
 
 import type { TokenService } from '../auth/token.service'
-import { collectionDocument, resourceDocument } from '../shared/jsonapi'
+import { PreconditionFailedError } from '../shared/errors'
+import {
+  API_PREFIX,
+  collectionDocument,
+  resourceDocument,
+} from '../shared/jsonapi'
 import { serializeUser } from '../users/user.serializer'
 import type { UserService } from '../users/user.service'
 import { authPlugin, requireActor } from './auth.plugin'
-import { idParam, updateUserBody } from './schemas'
+import { userEtag } from './etag'
+import { jsonApiParser } from './json-api-parser'
+import { paginationLinks, paginationMeta, parsePagination } from './pagination'
+import {
+  createUserBody,
+  idParam,
+  listUsersQuery,
+  updateUserBody,
+} from './schemas'
+
+const PRIVATE_CACHE = 'private, no-cache'
 
 /**
  * User resource routes. Each handler resolves the authenticated actor and
  * delegates authorisation to the UserService, keeping the controller thin.
  */
 export function userRoutes(users: UserService, tokens: TokenService) {
-  return new Elysia({ prefix: '/users' })
+  return new Elysia({ prefix: `${API_PREFIX}/users` })
+    .use(jsonApiParser)
     .use(authPlugin(tokens))
-    .get('/', async ({ actor }) => {
-      const current = requireActor(actor)
-      const list = await users.list(current)
-      return collectionDocument(list.map(serializeUser))
-    })
+    .get(
+      '/',
+      async ({ actor, query, set }) => {
+        const current = requireActor(actor)
+        const page = parsePagination(query)
+        const result = await users.list(current, page)
+
+        set.headers['cache-control'] = PRIVATE_CACHE
+        return collectionDocument(result.users.map(serializeUser), {
+          meta: paginationMeta(result.page, result.total),
+          links: paginationLinks('/users', result.page, result.total),
+        })
+      },
+      { query: listUsersQuery },
+    )
+    .post(
+      '/',
+      async ({ actor, body, set }) => {
+        const current = requireActor(actor)
+        const user = await users.create(current, body.data.attributes)
+
+        set.status = 201
+        set.headers.location = `${API_PREFIX}/users/${user.id}`
+        set.headers.etag = userEtag(user)
+        return resourceDocument(serializeUser(user))
+      },
+      { body: createUserBody },
+    )
     .get(
       '/:id',
-      async ({ actor, params }) => {
+      async ({ actor, params, headers, set }) => {
         const current = requireActor(actor)
         const user = await users.getById(current, params.id)
-        return resourceDocument(serializeUser(user))
+        const etag = userEtag(user)
+
+        set.headers['cache-control'] = PRIVATE_CACHE
+        set.headers.etag = etag
+
+        // Conditional GET: unchanged since the client last saw it.
+        if (headers['if-none-match'] === etag) {
+          set.status = 304
+          return
+        }
+
+        return resourceDocument(serializeUser(user), {
+          links: { self: `${API_PREFIX}/users/${user.id}` },
+        })
       },
       { params: idParam },
     )
     .patch(
       '/:id',
-      async ({ actor, params, body }) => {
+      async ({ actor, params, body, headers, set }) => {
         const current = requireActor(actor)
+
+        // Optimistic concurrency: reject if the resource changed since If-Match.
+        const ifMatch = headers['if-match']
+        if (ifMatch) {
+          const existing = await users.getById(current, params.id)
+          if (userEtag(existing) !== ifMatch) {
+            throw new PreconditionFailedError(
+              'The user has been modified since it was last fetched',
+            )
+          }
+        }
+
         const user = await users.update(
           current,
           params.id,
           body.data.attributes,
         )
-        return resourceDocument(serializeUser(user))
+        set.headers.etag = userEtag(user)
+        return resourceDocument(serializeUser(user), {
+          links: { self: `${API_PREFIX}/users/${user.id}` },
+        })
       },
       { params: idParam, body: updateUserBody },
     )

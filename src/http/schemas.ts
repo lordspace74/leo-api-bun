@@ -27,6 +27,25 @@ export const loginBody = t.Object({
   password: t.String({ minLength: 1 }),
 })
 
+/** POST /users — admin-only creation, role optional (defaults to USER). */
+export const createUserBody = t.Object({
+  data: t.Object({
+    type: t.Literal('users'),
+    attributes: t.Object({
+      name,
+      email,
+      password,
+      role: t.Optional(role),
+    }),
+  }),
+})
+
+/** GET /users — JSON:API pagination query parameters. */
+export const listUsersQuery = t.Object({
+  'page[number]': t.Optional(t.String()),
+  'page[size]': t.Optional(t.String()),
+})
+
 /** PATCH /users/:id — JSON:API resource with all attributes optional. */
 export const updateUserBody = t.Object({
   data: t.Object({

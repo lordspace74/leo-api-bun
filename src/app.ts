@@ -1,9 +1,11 @@
+import { cors } from '@elysiajs/cors'
 import { sql } from 'drizzle-orm'
 import { Elysia } from 'elysia'
 
 import type { Container } from './container'
 import { db } from './db'
 import { authRoutes } from './http/auth.routes'
+import { contentNegotiation } from './http/content-negotiation'
 import { errorHandler } from './http/error-handler'
 import { userRoutes } from './http/user.routes'
 import { JSON_API_MEDIA_TYPE } from './shared/jsonapi'
@@ -17,9 +19,14 @@ export function createApp(container: Container) {
   return (
     new Elysia()
       .use(errorHandler)
-      // Every successful response is a JSON:API document.
-      .onAfterHandle({ as: 'global' }, ({ set }) => {
-        set.headers['content-type'] = JSON_API_MEDIA_TYPE
+      .use(cors())
+      .use(contentNegotiation)
+      // Every successful API response is a JSON:API document. /health is an
+      // operational endpoint and keeps the default JSON content type.
+      .onAfterHandle({ as: 'global' }, ({ set, path }) => {
+        if (path !== '/health') {
+          set.headers['content-type'] = JSON_API_MEDIA_TYPE
+        }
       })
       .get('/health', async () => {
         await db.execute(sql`select 1`)
