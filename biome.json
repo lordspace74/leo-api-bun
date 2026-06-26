@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["src/**", "drizzle.config.ts", "*.json"]
+    "includes": ["src/**", "tests/**", "drizzle.config.ts", "*.json"]
   },
   "formatter": {
     "enabled": true,

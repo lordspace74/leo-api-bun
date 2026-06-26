@@ -7,6 +7,8 @@
     "prepare": "git config core.hooksPath .githooks",
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
@@ -27,6 +29,7 @@
   "dependencies": {
     "drizzle-orm": "^0.45.2",
     "elysia": "^1.4.29",
+    "jose": "^6.2.3",
     "pg": "^8.22.0"
   }
 }
