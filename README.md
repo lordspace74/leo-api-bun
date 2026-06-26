@@ -192,12 +192,13 @@ curl "http://localhost:3000/v1/users?page[number]=1&page[size]=20" \
 | 201  | Created (register, admin create) — includes `Location`    |
 | 204  | No Content (delete)                                        |
 | 304  | Not Modified (conditional GET)                             |
+| 400  | Bad Request (unsupported query family)                    |
 | 401  | Missing/invalid token, or wrong login credentials         |
 | 403  | Authenticated but not permitted (incl. self-delete)       |
 | 404  | Resource does not exist (admin acting on an unknown user) |
 | 405  | Method not allowed (includes an `Allow` header)           |
 | 406  | Not Acceptable (`Accept` cannot be satisfied)             |
-| 409  | Conflict (email already in use)                           |
+| 409  | Conflict (email in use, or `type`/`id` mismatch)          |
 | 412  | Precondition Failed (stale `If-Match`)                    |
 | 415  | Unsupported Media Type (bad request `Content-Type`)       |
 | 422  | Validation failed                                         |
@@ -240,3 +241,22 @@ permission matrix, self-delete protection and all relevant status codes.
 - **Passwords** are stored only as argon2id hashes and never serialized.
 - **API is versioned** under `/v1`, so breaking changes can ship under a new
   prefix without disrupting existing clients.
+
+### JSON:API conformance
+
+The API conforms to [JSON:API 1.1](https://jsonapi.org/format/) for the
+implemented subset:
+
+- Documents use `application/vnd.api+json`; `415`/`406` content negotiation is
+  enforced (request bodies may also use `application/json` for convenience).
+- Resource objects carry `type`, `id`, `attributes` and a self link; documents
+  expose top-level `links` and (for collections) pagination `links`/`meta`.
+- Create/update requests must use a resource object whose `type` matches the
+  collection and (on `PATCH`) whose `id` matches the URL — a mismatch is `409`.
+- Unsupported query families (`include`, `sort`, `filter`, `fields[...]`) are
+  rejected with `400` rather than silently ignored.
+
+Optional features that do not apply to this single-resource API are omitted:
+sparse fieldsets, sorting, filtering, `include`/compound documents and
+relationships. `POST /v1/auth/login` is an authentication action and is
+intentionally outside the JSON:API resource model.
