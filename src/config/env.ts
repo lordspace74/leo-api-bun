@@ -7,15 +7,15 @@
  */
 
 function required(key: string): string {
-  const value = process.env[key];
+  const value = process.env[key]
   if (!value) {
-    throw new Error(`Missing required environment variable: ${key}`);
+    throw new Error(`Missing required environment variable: ${key}`)
   }
-  return value;
+  return value
 }
 
 export const env = {
-  databaseUrl: required("DATABASE_URL"),
+  databaseUrl: required('DATABASE_URL'),
   port: Number(process.env.PORT ?? 3000),
-  nodeEnv: process.env.NODE_ENV ?? "development",
-} as const;
+  nodeEnv: process.env.NODE_ENV ?? 'development',
+} as const
