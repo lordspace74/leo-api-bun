@@ -46,7 +46,8 @@ src/
 ├── shared/        domain errors + JSON:API helpers
 ├── auth/          password hashing, JWT, auth service
 ├── users/         user types, repository, service, serializer
-├── http/          Elysia routes, auth plugin, error handler, schemas
+├── http/          routes, auth plugin, error handler, schemas,
+│                  content negotiation, JSON:API parser, ETag, pagination
 ├── scripts/       create-admin bootstrap script
 ├── app.ts         builds the Elysia app from a container
 ├── container.ts   composition root
@@ -98,21 +99,30 @@ bun run create-admin admin@example.com password123 "Site Admin"
 
 ## API
 
-All requests and responses use the JSON:API media type
-`application/vnd.api+json`. Endpoints under `/users` require an
+All resources live under the versioned base path `/v1`. Requests and responses
+use the JSON:API media type `application/vnd.api+json` (the API also accepts
+`application/json` on request bodies). Endpoints under `/v1/users` require an
 `Authorization: Bearer <access_token>` header.
+
+Content negotiation is enforced: an unsupported request `Content-Type` yields
+`415`, and an `Accept` header that cannot be satisfied yields `406`. CORS and
+preflight (`OPTIONS`) requests are handled. The unversioned `/health` endpoint
+reports liveness and database connectivity.
 
 ### Authentication
 
-| Method | Path             | Description                            |
-| ------ | ---------------- | ------------------------------------- |
-| POST   | `/auth/register` | Register a new `USER`, returns a token |
-| POST   | `/auth/login`    | Authenticate, returns a token          |
+| Method | Path                | Description                            |
+| ------ | ------------------- | -------------------------------------- |
+| POST   | `/v1/auth/register` | Register a new `USER`, returns a token |
+| POST   | `/v1/auth/login`    | Authenticate, returns a token          |
+
+`POST /v1/auth/register` responds `201 Created` with a `Location` header
+pointing at the new user.
 
 ```bash
 # Register
-curl -X POST http://localhost:3000/auth/register \
-  -H 'content-type: application/json' \
+curl -X POST http://localhost:3000/v1/auth/register \
+  -H 'content-type: application/vnd.api+json' \
   -d '{"data":{"type":"users","attributes":{
         "name":"John Doe","email":"john@example.com","password":"password123"}}}'
 ```
@@ -131,40 +141,66 @@ curl -X POST http://localhost:3000/auth/register \
 
 ```bash
 # Login
-curl -X POST http://localhost:3000/auth/login \
-  -H 'content-type: application/json' \
+curl -X POST http://localhost:3000/v1/auth/login \
+  -H 'content-type: application/vnd.api+json' \
   -d '{"email":"john@example.com","password":"password123"}'
 ```
 
 ### Users
 
-| Method | Path         | USER               | ADMIN               |
-| ------ | ------------ | ------------------ | ------------------- |
-| GET    | `/users`     | 403                | List all users      |
-| GET    | `/users/:id` | Self only          | Any user            |
-| PATCH  | `/users/:id` | Self, not own role | Any user, any field |
-| DELETE | `/users/:id` | 403                | Any user (not self) |
+| Method | Path            | USER               | ADMIN               |
+| ------ | --------------- | ------------------ | ------------------- |
+| GET    | `/v1/users`     | 403                | List (paginated)    |
+| POST   | `/v1/users`     | 403                | Create any user     |
+| GET    | `/v1/users/:id` | Self only          | Any user            |
+| PATCH  | `/v1/users/:id` | Self, not own role | Any user, any field |
+| DELETE | `/v1/users/:id` | 403                | Any user (not self) |
 
 ```bash
 # Update own name
-curl -X PATCH http://localhost:3000/users/<id> \
+curl -X PATCH http://localhost:3000/v1/users/<id> \
   -H "authorization: Bearer <token>" \
-  -H 'content-type: application/json' \
+  -H 'content-type: application/vnd.api+json' \
   -d '{"data":{"type":"users","attributes":{"name":"New Name"}}}'
 ```
 
+#### Pagination
+
+`GET /v1/users` accepts `page[number]` (default `1`) and `page[size]` (default
+`20`, max `100`) and returns top-level `meta.page` and `links`
+(`self`/`first`/`last`/`prev`/`next`):
+
+```bash
+curl "http://localhost:3000/v1/users?page[number]=1&page[size]=20" \
+  -H "authorization: Bearer <admin-token>"
+```
+
+#### Conditional requests (ETag)
+
+`GET /v1/users/:id` returns an `ETag`. Use it for:
+
+- **Caching** — resend it as `If-None-Match`; an unchanged resource returns
+  `304 Not Modified`.
+- **Optimistic concurrency** — send it as `If-Match` on `PATCH`; if the resource
+  changed in the meantime the request fails with `412 Precondition Failed`.
+
 ### Status codes
 
-| Code | Meaning                                                    |
-| ---- | --------------------------------------------------------- |
-| 200  | OK                                                        |
-| 201  | Created (register)                                       |
-| 204  | No Content (delete)                                      |
-| 401  | Missing/invalid token, or wrong login credentials       |
-| 403  | Authenticated but not permitted (incl. self-delete)     |
+| Code | Meaning                                                     |
+| ---- | ---------------------------------------------------------- |
+| 200  | OK                                                         |
+| 201  | Created (register, admin create) — includes `Location`    |
+| 204  | No Content (delete)                                        |
+| 304  | Not Modified (conditional GET)                             |
+| 401  | Missing/invalid token, or wrong login credentials         |
+| 403  | Authenticated but not permitted (incl. self-delete)       |
 | 404  | Resource does not exist (admin acting on an unknown user) |
-| 409  | Conflict (email already in use)                         |
-| 422  | Validation failed                                       |
+| 405  | Method not allowed (includes an `Allow` header)           |
+| 406  | Not Acceptable (`Accept` cannot be satisfied)             |
+| 409  | Conflict (email already in use)                           |
+| 412  | Precondition Failed (stale `If-Match`)                    |
+| 415  | Unsupported Media Type (bad request `Content-Type`)       |
+| 422  | Validation failed                                         |
 
 Authorisation is checked **before** existence, so a `USER` probing another id
 always receives `403` (never leaking whether that id exists).
@@ -198,6 +234,9 @@ permission matrix, self-delete protection and all relevant status codes.
 
 - **`access_token` is not persisted.** It is an authentication artefact returned
   in the response `meta`, not a stored attribute of the user resource.
-- **Registration always creates a `USER`.** Role elevation is admin-only, via
-  `PATCH /users/:id`. Bootstrap the first admin with `create-admin`.
+- **Registration always creates a `USER`.** Creating users with an arbitrary role
+  is admin-only via `POST /v1/users`; role elevation also happens via
+  `PATCH /v1/users/:id`. Bootstrap the first admin with `create-admin`.
 - **Passwords** are stored only as argon2id hashes and never serialized.
+- **API is versioned** under `/v1`, so breaking changes can ship under a new
+  prefix without disrupting existing clients.
