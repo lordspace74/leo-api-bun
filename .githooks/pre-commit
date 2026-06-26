@@ -1,0 +1,4 @@
+#!/bin/sh
+# Block the commit if staged files are not formatted/lint-clean.
+# Fix with: bun run check
+bun biome check --staged --no-errors-on-unmatched
