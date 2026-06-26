@@ -1,0 +1,3 @@
+[test]
+# Apply migrations to the test database once before any test runs.
+preload = ["./tests/setup.ts"]
