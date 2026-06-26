@@ -13,6 +13,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
+    "create-admin": "bun src/scripts/create-admin.ts",
     "format": "biome format --write .",
     "lint": "biome lint .",
     "check": "biome check --write ."
