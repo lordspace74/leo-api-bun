@@ -13,10 +13,14 @@ const password = t.String({
 const name = t.String({ minLength: 1, error: 'name is required' })
 const role = t.Union([t.Literal('USER'), t.Literal('ADMIN')])
 
+// `type`/`id` mismatches are a JSON:API 409 (handled in routes), so the schema
+// accepts any string here rather than rejecting with a 422.
+const resourceType = t.String({ minLength: 1 })
+
 /** POST /auth/register — JSON:API resource for the new user. */
 export const registerBody = t.Object({
   data: t.Object({
-    type: t.Literal('users'),
+    type: resourceType,
     attributes: t.Object({ name, email, password }),
   }),
 })
@@ -30,7 +34,7 @@ export const loginBody = t.Object({
 /** POST /users — admin-only creation, role optional (defaults to USER). */
 export const createUserBody = t.Object({
   data: t.Object({
-    type: t.Literal('users'),
+    type: resourceType,
     attributes: t.Object({
       name,
       email,
@@ -46,11 +50,14 @@ export const listUsersQuery = t.Object({
   'page[size]': t.Optional(t.String()),
 })
 
-/** PATCH /users/:id — JSON:API resource with all attributes optional. */
+/**
+ * PATCH /users/:id — JSON:API requires `type` and `id`; attributes are optional.
+ * The `id` must match the URL (enforced in the route as a 409).
+ */
 export const updateUserBody = t.Object({
   data: t.Object({
-    type: t.Literal('users'),
-    id: t.Optional(t.String()),
+    type: resourceType,
+    id: t.String({ minLength: 1 }),
     attributes: t.Object({
       name: t.Optional(name),
       email: t.Optional(email),

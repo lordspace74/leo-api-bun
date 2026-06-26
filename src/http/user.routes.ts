@@ -13,6 +13,7 @@ import { authPlugin, requireActor } from './auth.plugin'
 import { userEtag } from './etag'
 import { jsonApiParser } from './json-api-parser'
 import { paginationLinks, paginationMeta, parsePagination } from './pagination'
+import { assertResourceId, assertResourceType } from './resource'
 import {
   createUserBody,
   idParam,
@@ -49,6 +50,7 @@ export function userRoutes(users: UserService, tokens: TokenService) {
       '/',
       async ({ actor, body, set }) => {
         const current = requireActor(actor)
+        assertResourceType(body.data.type, 'users')
         const user = await users.create(current, body.data.attributes)
 
         set.status = 201
@@ -84,6 +86,8 @@ export function userRoutes(users: UserService, tokens: TokenService) {
       '/:id',
       async ({ actor, params, body, headers, set }) => {
         const current = requireActor(actor)
+        assertResourceType(body.data.type, 'users')
+        assertResourceId(body.data.id, params.id)
 
         // Optimistic concurrency: reject if the resource changed since If-Match.
         const ifMatch = headers['if-match']

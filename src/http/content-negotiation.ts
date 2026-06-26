@@ -1,15 +1,24 @@
 import { Elysia } from 'elysia'
 
-import { NotAcceptableError, UnsupportedMediaTypeError } from '../shared/errors'
+import {
+  BadRequestError,
+  NotAcceptableError,
+  UnsupportedMediaTypeError,
+} from '../shared/errors'
 import { JSON_API_MEDIA_TYPE } from '../shared/jsonapi'
 
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH'])
 
+// JSON:API query families this API does not implement. Per the spec, a server
+// must reject a request that uses an unsupported family rather than ignore it.
+const UNSUPPORTED_QUERY = ['include', 'sort', 'filter', 'fields']
+
 /**
- * Enforces JSON:API content negotiation:
+ * Enforces JSON:API content negotiation and query handling:
  *  - requests with a body must use `application/vnd.api+json` (or `application/
  *    json`); the JSON:API type must not carry media-type parameters → 415.
  *  - the Accept header, when present, must allow the JSON:API media type → 406.
+ *  - unsupported query families (include/sort/filter/fields) → 400.
  */
 export const contentNegotiation = new Elysia({
   name: 'content-negotiation',
@@ -24,7 +33,21 @@ export const contentNegotiation = new Elysia({
       'This endpoint can only produce application/vnd.api+json',
     )
   }
+
+  assertSupportedQuery(request)
 })
+
+function assertSupportedQuery(request: Request): void {
+  const { searchParams } = new URL(request.url)
+  for (const key of searchParams.keys()) {
+    const family = key.replace(/\[.*$/, '')
+    if (UNSUPPORTED_QUERY.includes(family)) {
+      throw new BadRequestError(
+        `The '${family}' query parameter is not supported`,
+      )
+    }
+  }
+}
 
 function hasBody(request: Request): boolean {
   // Reliable across both network requests and in-process `app.handle` calls,

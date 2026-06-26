@@ -15,6 +15,12 @@ export abstract class AppError extends Error {
   }
 }
 
+/** The request is malformed or asks for an unsupported feature. */
+export class BadRequestError extends AppError {
+  readonly status = 400
+  readonly code = 'BAD_REQUEST'
+}
+
 /** The request lacks valid authentication credentials. */
 export class UnauthorizedError extends AppError {
   readonly status = 401

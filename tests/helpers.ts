@@ -85,6 +85,14 @@ export async function api(
 }
 
 /** JSON:API resource body for registering/updating a user. */
-export function userResource(attributes: Record<string, unknown>) {
-  return { data: { type: 'users', attributes } }
+export function userResource(attributes: Record<string, unknown>, id?: string) {
+  const data: {
+    type: string
+    id?: string
+    attributes: Record<string, unknown>
+  } = { type: 'users', attributes }
+  if (id !== undefined) {
+    data.id = id
+  }
+  return { data }
 }

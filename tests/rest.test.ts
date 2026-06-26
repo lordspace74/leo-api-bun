@@ -139,7 +139,7 @@ describe('Conditional requests', () => {
     const res = await api('PATCH', `/v1/users/${user.id}`, {
       token,
       headers: { 'if-match': 'W/"stale"' },
-      body: userResource({ name: 'New' }),
+      body: userResource({ name: 'New' }, user.id),
     })
     expect(res.status).toBe(412)
   })
@@ -152,10 +152,51 @@ describe('Conditional requests', () => {
     const res = await api('PATCH', `/v1/users/${user.id}`, {
       token,
       headers: { 'if-match': etag as string },
-      body: userResource({ name: 'New' }),
+      body: userResource({ name: 'New' }, user.id),
     })
     expect(res.status).toBe(200)
     expect(res.body.data.attributes.name).toBe('New')
+  })
+})
+
+describe('JSON:API conformance', () => {
+  beforeEach(resetUsers)
+
+  it('rejects a PATCH whose id does not match the URL (409)', async () => {
+    const { user, token } = await seedUser({ email: 'a@example.com' })
+    const res = await api('PATCH', `/v1/users/${user.id}`, {
+      token,
+      body: userResource({ name: 'New' }, MISSING_ID),
+    })
+    expect(res.status).toBe(409)
+  })
+
+  it('rejects a wrong resource type on create (409)', async () => {
+    const res = await api('POST', '/v1/auth/register', {
+      body: {
+        data: {
+          type: 'admins',
+          attributes: {
+            name: 'Bad',
+            email: 'bad@example.com',
+            password: 'password123',
+          },
+        },
+      },
+    })
+    expect(res.status).toBe(409)
+  })
+
+  it('rejects an unsupported query family with 400', async () => {
+    const { token } = await seedUser({
+      email: 'admin@example.com',
+      role: 'ADMIN',
+    })
+
+    for (const query of ['include=x', 'sort=name', 'fields[users]=name']) {
+      const res = await api('GET', `/v1/users?${query}`, { token })
+      expect(res.status).toBe(400)
+    }
   })
 })
 

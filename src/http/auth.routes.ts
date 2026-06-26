@@ -4,6 +4,7 @@ import type { AuthService } from '../auth/auth.service'
 import { API_PREFIX, resourceDocument } from '../shared/jsonapi'
 import { serializeUser } from '../users/user.serializer'
 import { jsonApiParser } from './json-api-parser'
+import { assertResourceType } from './resource'
 import { loginBody, registerBody } from './schemas'
 
 /**
@@ -17,6 +18,7 @@ export function authRoutes(auth: AuthService) {
     .post(
       '/register',
       async ({ body, set }) => {
+        assertResourceType(body.data.type, 'users')
         const { user, accessToken } = await auth.register(body.data.attributes)
         set.status = 201
         set.headers.location = `${API_PREFIX}/users/${user.id}`

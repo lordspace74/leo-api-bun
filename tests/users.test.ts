@@ -50,7 +50,7 @@ describe('Users — USER role', () => {
     const { user, token } = await seedUser({ email: 'self@example.com' })
     const res = await api('PATCH', `/v1/users/${user.id}`, {
       token,
-      body: userResource({ name: 'Renamed' }),
+      body: userResource({ name: 'Renamed' }, user.id),
     })
 
     expect(res.status).toBe(200)
@@ -61,7 +61,7 @@ describe('Users — USER role', () => {
     const { user, token } = await seedUser({ email: 'self@example.com' })
     const res = await api('PATCH', `/v1/users/${user.id}`, {
       token,
-      body: userResource({ role: 'ADMIN' }),
+      body: userResource({ role: 'ADMIN' }, user.id),
     })
 
     expect(res.status).toBe(403)
@@ -73,7 +73,7 @@ describe('Users — USER role', () => {
 
     const res = await api('PATCH', `/v1/users/${other.user.id}`, {
       token,
-      body: userResource({ name: 'Hacked' }),
+      body: userResource({ name: 'Hacked' }, other.user.id),
     })
 
     expect(res.status).toBe(403)
@@ -140,7 +140,7 @@ describe('Users — ADMIN role', () => {
 
     const res = await api('PATCH', `/v1/users/${target.user.id}`, {
       token,
-      body: userResource({ name: 'Promoted', role: 'ADMIN' }),
+      body: userResource({ name: 'Promoted', role: 'ADMIN' }, target.user.id),
     })
 
     expect(res.status).toBe(200)
@@ -155,7 +155,7 @@ describe('Users — ADMIN role', () => {
     })
     const res = await api('PATCH', `/v1/users/${MISSING_ID}`, {
       token,
-      body: userResource({ name: 'Ghost' }),
+      body: userResource({ name: 'Ghost' }, MISSING_ID),
     })
 
     expect(res.status).toBe(404)
