@@ -39,19 +39,28 @@ Infrastructure     Drizzle repository · Bun.password · jose · Postgres
 `src/container.ts` is the composition root — the single place where concrete
 implementations are wired to their interfaces. Tests reuse the same graph.
 
+The code is organised by **feature** (vertical slices), not by technical layer:
+each module owns its routes, schemas, service, repository and serializer, so
+adding an entity means adding one folder. Cross-cutting HTTP plumbing lives in a
+shared kernel.
+
 ```
 src/
-├── config/        validated environment access
-├── db/            Drizzle connection + schema
-├── shared/        domain errors + JSON:API helpers
-├── auth/          password hashing, JWT, auth service
-├── users/         user types, repository, service, serializer
-├── http/          routes, auth plugin, error handler, schemas,
-│                  content negotiation, JSON:API parser, ETag, pagination
-├── scripts/       create-admin bootstrap script
-├── app.ts         builds the Elysia app from a container
-├── container.ts   composition root
-└── index.ts       process entrypoint
+├── config/             validated environment access
+├── db/                 Drizzle connection + schema
+├── shared/
+│   ├── errors.ts       transport-agnostic domain errors
+│   ├── jsonapi.ts      JSON:API document helpers
+│   └── http/           HTTP kernel (entity-agnostic):
+│                       error handler, content negotiation, JSON:API parser,
+│                       ETag, pagination, resource type/id assertions, fields
+├── modules/
+│   ├── auth/           routes, schemas, auth/token/password services, auth plugin
+│   └── users/          routes, schemas, service, repository, serializer, types
+├── scripts/            create-admin bootstrap script
+├── app.ts              builds the Elysia app from a container
+├── container.ts        composition root
+└── index.ts            process entrypoint
 ```
 
 ## Prerequisites

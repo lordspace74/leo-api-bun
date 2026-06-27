@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm'
 import { createApp } from '../src/app'
 import { createContainer } from '../src/container'
 import { db } from '../src/db'
-import type { Role, User } from '../src/users/user.types'
+import type { Role, User } from '../src/modules/users/user.types'
 
 export const container = createContainer()
 export const app = createApp(container)

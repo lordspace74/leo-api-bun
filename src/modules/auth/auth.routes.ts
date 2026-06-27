@@ -1,11 +1,10 @@
 import { Elysia } from 'elysia'
-
-import type { AuthService } from '../auth/auth.service'
-import { API_PREFIX, resourceDocument } from '../shared/jsonapi'
+import { jsonApiParser } from '../../shared/http/json-api-parser'
+import { assertResourceType } from '../../shared/http/resource'
+import { API_PREFIX, resourceDocument } from '../../shared/jsonapi'
 import { serializeUser } from '../users/user.serializer'
-import { jsonApiParser } from './json-api-parser'
-import { assertResourceType } from './resource'
-import { loginBody, registerBody } from './schemas'
+import { loginBody, registerBody } from './auth.schemas'
+import type { AuthService } from './auth.service'
 
 /**
  * Authentication routes. Successful responses return the created/authenticated

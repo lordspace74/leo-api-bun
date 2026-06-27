@@ -11,9 +11,9 @@
  * If a user with the email already exists they are promoted to ADMIN.
  */
 
-import { BunPasswordHasher } from '../auth/password.service'
 import { db, pool } from '../db'
-import { DrizzleUserRepository } from '../users/user.repository'
+import { BunPasswordHasher } from '../modules/auth/password.service'
+import { DrizzleUserRepository } from '../modules/users/user.repository'
 
 async function main(): Promise<void> {
   const [, , emailArg, passwordArg, ...nameParts] = process.argv

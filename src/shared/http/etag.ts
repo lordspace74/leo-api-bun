@@ -1,4 +1,4 @@
-import type { User } from '../users/user.types'
+import type { User } from '../../modules/users/user.types'
 
 /**
  * A weak ETag derived from the user's id and last-modified timestamp. Any update

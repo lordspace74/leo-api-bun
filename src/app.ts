@@ -4,10 +4,10 @@ import { Elysia } from 'elysia'
 
 import type { Container } from './container'
 import { db } from './db'
-import { authRoutes } from './http/auth.routes'
-import { contentNegotiation } from './http/content-negotiation'
-import { errorHandler } from './http/error-handler'
-import { userRoutes } from './http/user.routes'
+import { authRoutes } from './modules/auth/auth.routes'
+import { userRoutes } from './modules/users/user.routes'
+import { contentNegotiation } from './shared/http/content-negotiation'
+import { errorHandler } from './shared/http/error-handler'
 import { JSON_API_MEDIA_TYPE } from './shared/jsonapi'
 
 /**

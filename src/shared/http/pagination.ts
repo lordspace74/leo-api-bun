@@ -1,5 +1,5 @@
-import { API_PREFIX, type Links } from '../shared/jsonapi'
-import type { Pagination } from '../users/user.service'
+import type { Pagination } from '../../modules/users/user.service'
+import { API_PREFIX, type Links } from '../jsonapi'
 
 export const DEFAULT_PAGE_SIZE = 20
 export const MAX_PAGE_SIZE = 100

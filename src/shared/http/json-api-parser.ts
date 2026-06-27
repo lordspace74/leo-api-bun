@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia'
 
-import { JSON_API_MEDIA_TYPE } from '../shared/jsonapi'
+import { JSON_API_MEDIA_TYPE } from '../jsonapi'
 
 /**
  * Elysia only auto-parses `application/json`. This teaches route groups to parse

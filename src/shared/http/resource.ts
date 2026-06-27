@@ -1,4 +1,4 @@
-import { ConflictError } from '../shared/errors'
+import { ConflictError } from '../errors'
 
 /**
  * JSON:API requires the `type` of a resource object in a request to match the

@@ -1,4 +1,4 @@
-import { ConflictError, UnauthorizedError } from '../shared/errors'
+import { ConflictError, UnauthorizedError } from '../../shared/errors'
 import type { UserRepository } from '../users/user.repository'
 import type { User } from '../users/user.types'
 import type { PasswordHasher } from './password.service'

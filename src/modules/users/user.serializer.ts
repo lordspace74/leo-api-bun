@@ -1,4 +1,4 @@
-import { API_PREFIX, type ResourceObject } from '../shared/jsonapi'
+import { API_PREFIX, type ResourceObject } from '../../shared/jsonapi'
 import type { User } from './user.types'
 
 export interface UserAttributes {

@@ -1,6 +1,10 @@
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../shared/errors'
 import type { PasswordHasher } from '../auth/password.service'
 import type { Actor } from '../auth/token.service'
-import { ConflictError, ForbiddenError, NotFoundError } from '../shared/errors'
 import type { UserRepository } from './user.repository'
 import type { UpdateUserData, User } from './user.types'
 

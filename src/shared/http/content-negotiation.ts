@@ -4,8 +4,8 @@ import {
   BadRequestError,
   NotAcceptableError,
   UnsupportedMediaTypeError,
-} from '../shared/errors'
-import { JSON_API_MEDIA_TYPE } from '../shared/jsonapi'
+} from '../errors'
+import { JSON_API_MEDIA_TYPE } from '../jsonapi'
 
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH'])
 

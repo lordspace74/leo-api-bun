@@ -1,25 +1,31 @@
 import { Elysia } from 'elysia'
-
-import type { TokenService } from '../auth/token.service'
-import { PreconditionFailedError } from '../shared/errors'
+import { PreconditionFailedError } from '../../shared/errors'
+import { userEtag } from '../../shared/http/etag'
+import { jsonApiParser } from '../../shared/http/json-api-parser'
+import {
+  paginationLinks,
+  paginationMeta,
+  parsePagination,
+} from '../../shared/http/pagination'
+import {
+  assertResourceId,
+  assertResourceType,
+} from '../../shared/http/resource'
 import {
   API_PREFIX,
   collectionDocument,
   resourceDocument,
-} from '../shared/jsonapi'
-import { serializeUser } from '../users/user.serializer'
-import type { UserService } from '../users/user.service'
-import { authPlugin, requireActor } from './auth.plugin'
-import { userEtag } from './etag'
-import { jsonApiParser } from './json-api-parser'
-import { paginationLinks, paginationMeta, parsePagination } from './pagination'
-import { assertResourceId, assertResourceType } from './resource'
+} from '../../shared/jsonapi'
+import { authPlugin, requireActor } from '../auth/auth.plugin'
+import type { TokenService } from '../auth/token.service'
 import {
   createUserBody,
   idParam,
   listUsersQuery,
   updateUserBody,
-} from './schemas'
+} from './user.schemas'
+import { serializeUser } from './user.serializer'
+import type { UserService } from './user.service'
 
 const PRIVATE_CACHE = 'private, no-cache'
 

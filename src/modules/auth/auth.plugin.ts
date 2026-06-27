@@ -1,6 +1,6 @@
 import { Elysia } from 'elysia'
-import type { Actor, TokenService } from '../auth/token.service'
-import { UnauthorizedError } from '../shared/errors'
+import { UnauthorizedError } from '../../shared/errors'
+import type { Actor, TokenService } from './token.service'
 
 /**
  * Resolves the current `actor` from the `Authorization: Bearer <token>` header

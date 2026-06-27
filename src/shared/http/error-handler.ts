@@ -1,12 +1,12 @@
 import { Elysia, type ValidationError } from 'elysia'
 
-import { AppError, MethodNotAllowedError } from '../shared/errors'
+import { AppError, MethodNotAllowedError } from '../errors'
 import {
   API_PREFIX,
   type ErrorObject,
   errorDocument,
   JSON_API_MEDIA_TYPE,
-} from '../shared/jsonapi'
+} from '../jsonapi'
 
 /**
  * Known resource paths and the methods they support. Used to turn Elysia's

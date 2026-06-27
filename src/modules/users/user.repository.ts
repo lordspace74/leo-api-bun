@@ -1,7 +1,7 @@
 import { asc, count, eq } from 'drizzle-orm'
 
-import type { Database } from '../db'
-import { users } from '../db/schema'
+import type { Database } from '../../db'
+import { users } from '../../db/schema'
 import type { CreateUserData, UpdateUserData, User } from './user.types'
 
 export interface PageParams {

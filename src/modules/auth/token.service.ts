@@ -1,6 +1,6 @@
 import { jwtVerify, SignJWT } from 'jose'
 
-import { UnauthorizedError } from '../shared/errors'
+import { UnauthorizedError } from '../../shared/errors'
 import type { Role } from '../users/user.types'
 
 /** The authenticated caller, derived from a verified access token. */

@@ -1,13 +1,13 @@
-import { AuthService } from './auth/auth.service'
-import type { PasswordHasher } from './auth/password.service'
-import { BunPasswordHasher } from './auth/password.service'
-import type { TokenService } from './auth/token.service'
-import { JoseTokenService } from './auth/token.service'
 import { env } from './config/env'
 import { db } from './db'
-import type { UserRepository } from './users/user.repository'
-import { DrizzleUserRepository } from './users/user.repository'
-import { UserService } from './users/user.service'
+import { AuthService } from './modules/auth/auth.service'
+import type { PasswordHasher } from './modules/auth/password.service'
+import { BunPasswordHasher } from './modules/auth/password.service'
+import type { TokenService } from './modules/auth/token.service'
+import { JoseTokenService } from './modules/auth/token.service'
+import type { UserRepository } from './modules/users/user.repository'
+import { DrizzleUserRepository } from './modules/users/user.repository'
+import { UserService } from './modules/users/user.service'
 
 /**
  * Composition root: the one place where concrete implementations are wired to
