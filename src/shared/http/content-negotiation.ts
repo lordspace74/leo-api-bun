@@ -23,6 +23,11 @@ const UNSUPPORTED_QUERY = ['include', 'sort', 'filter', 'fields']
 export const contentNegotiation = new Elysia({
   name: 'content-negotiation',
 }).onRequest(({ request }) => {
+  // The OpenAPI docs/spec are not JSON:API resources; skip negotiation for them.
+  if (new URL(request.url).pathname.startsWith('/openapi')) {
+    return
+  }
+
   if (BODY_METHODS.has(request.method) && hasBody(request)) {
     assertSupportedContentType(request.headers.get('content-type'))
   }

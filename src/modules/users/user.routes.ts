@@ -1,7 +1,7 @@
 import { Elysia } from 'elysia'
 import { PreconditionFailedError } from '../../shared/errors'
 import { userEtag } from '../../shared/http/etag'
-import { jsonApiParser } from '../../shared/http/json-api-parser'
+import { userOperations } from '../../shared/http/openapi'
 import {
   paginationLinks,
   paginationMeta,
@@ -35,7 +35,6 @@ const PRIVATE_CACHE = 'private, no-cache'
  */
 export function userRoutes(users: UserService, tokens: TokenService) {
   return new Elysia({ prefix: `${API_PREFIX}/users` })
-    .use(jsonApiParser)
     .use(authPlugin(tokens))
     .get(
       '/',
@@ -50,7 +49,7 @@ export function userRoutes(users: UserService, tokens: TokenService) {
           links: paginationLinks('/users', result.page, result.total),
         })
       },
-      { query: listUsersQuery },
+      { query: listUsersQuery, detail: userOperations.list },
     )
     .post(
       '/',
@@ -64,7 +63,7 @@ export function userRoutes(users: UserService, tokens: TokenService) {
         set.headers.etag = userEtag(user)
         return resourceDocument(serializeUser(user))
       },
-      { body: createUserBody },
+      { body: createUserBody, parse: 'json', detail: userOperations.create },
     )
     .get(
       '/:id',
@@ -86,7 +85,7 @@ export function userRoutes(users: UserService, tokens: TokenService) {
           links: { self: `${API_PREFIX}/users/${user.id}` },
         })
       },
-      { params: idParam },
+      { params: idParam, detail: userOperations.getById },
     )
     .patch(
       '/:id',
@@ -116,7 +115,12 @@ export function userRoutes(users: UserService, tokens: TokenService) {
           links: { self: `${API_PREFIX}/users/${user.id}` },
         })
       },
-      { params: idParam, body: updateUserBody },
+      {
+        params: idParam,
+        body: updateUserBody,
+        parse: 'json',
+        detail: userOperations.update,
+      },
     )
     .delete(
       '/:id',
@@ -125,6 +129,6 @@ export function userRoutes(users: UserService, tokens: TokenService) {
         await users.delete(current, params.id)
         set.status = 204
       },
-      { params: idParam },
+      { params: idParam, detail: userOperations.remove },
     )
 }

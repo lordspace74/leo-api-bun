@@ -52,7 +52,7 @@ src/
 │   ├── errors.ts       transport-agnostic domain errors
 │   ├── jsonapi.ts      JSON:API document helpers
 │   └── http/           HTTP kernel (entity-agnostic):
-│                       error handler, content negotiation, JSON:API parser,
+│                       error handler, content negotiation, OpenAPI metadata,
 │                       ETag, pagination, resource type/id assertions, fields
 ├── modules/
 │   ├── auth/           routes, schemas, auth/token/password services, auth plugin
@@ -117,6 +117,19 @@ Content negotiation is enforced: an unsupported request `Content-Type` yields
 `415`, and an `Accept` header that cannot be satisfied yields `406`. CORS and
 preflight (`OPTIONS`) requests are handled. The unversioned `/health` endpoint
 reports liveness and database connectivity.
+
+### Interactive documentation (OpenAPI 3)
+
+The API exports an OpenAPI 3 document generated from the route schemas and
+enriched with response/header/security metadata:
+
+- **`GET /openapi`** — interactive docs UI
+- **`GET /openapi/json`** — the raw OpenAPI 3 spec
+
+```bash
+curl http://localhost:3000/openapi/json | jq .      # inspect
+curl -s http://localhost:3000/openapi/json -o openapi.json   # save / import
+```
 
 ### Authentication
 

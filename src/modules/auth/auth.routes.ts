@@ -1,5 +1,5 @@
 import { Elysia } from 'elysia'
-import { jsonApiParser } from '../../shared/http/json-api-parser'
+import { authOperations } from '../../shared/http/openapi'
 import { assertResourceType } from '../../shared/http/resource'
 import { API_PREFIX, resourceDocument } from '../../shared/jsonapi'
 import { serializeUser } from '../users/user.serializer'
@@ -13,7 +13,6 @@ import type { AuthService } from './auth.service'
  */
 export function authRoutes(auth: AuthService) {
   return new Elysia({ prefix: `${API_PREFIX}/auth` })
-    .use(jsonApiParser)
     .post(
       '/register',
       async ({ body, set }) => {
@@ -25,7 +24,7 @@ export function authRoutes(auth: AuthService) {
           meta: { access_token: accessToken },
         })
       },
-      { body: registerBody },
+      { body: registerBody, parse: 'json', detail: authOperations.register },
     )
     .post(
       '/login',
@@ -38,6 +37,6 @@ export function authRoutes(auth: AuthService) {
           meta: { access_token: accessToken },
         })
       },
-      { body: loginBody },
+      { body: loginBody, parse: 'json', detail: authOperations.login },
     )
 }

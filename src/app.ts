@@ -1,4 +1,5 @@
 import { cors } from '@elysiajs/cors'
+import { openapi } from '@elysiajs/openapi'
 import { sql } from 'drizzle-orm'
 import { Elysia } from 'elysia'
 
@@ -8,6 +9,7 @@ import { authRoutes } from './modules/auth/auth.routes'
 import { userRoutes } from './modules/users/user.routes'
 import { contentNegotiation } from './shared/http/content-negotiation'
 import { errorHandler } from './shared/http/error-handler'
+import { openapiConfig } from './shared/http/openapi'
 import { JSON_API_MEDIA_TYPE } from './shared/jsonapi'
 
 /**
@@ -20,11 +22,12 @@ export function createApp(container: Container) {
     new Elysia()
       .use(errorHandler)
       .use(cors())
+      .use(openapi(openapiConfig))
       .use(contentNegotiation)
-      // Every successful API response is a JSON:API document. /health is an
-      // operational endpoint and keeps the default JSON content type.
+      // Every successful API response is a JSON:API document. /health and the
+      // /openapi docs are operational endpoints and keep their own content type.
       .onAfterHandle({ as: 'global' }, ({ set, path }) => {
-        if (path !== '/health') {
+        if (path !== '/health' && !path.startsWith('/openapi')) {
           set.headers['content-type'] = JSON_API_MEDIA_TYPE
         }
       })
